@@ -21,12 +21,13 @@ const SOURCE = 'web'
 const MENSAJES = {
   DIA_CERRADO: '❌ Este día estamos cerrados. Por favor, selecciona otro día.',
   SOLO_MEDIODIA: 'ℹ️ Este día solo abrimos a mediodía.',
+  SOLO_NOCHE: 'ℹ️ Este día solo abrimos por la noche.',
   FECHA_CERRADA: '❌ Este día cerramos por descanso. Por favor, selecciona otro día.',
   CENA_ESPECIAL: '🎉 ¡Día especial! También abrimos para cenas.',
 }
 
 const Reservas = () => {
-  const { horariosPorDia, configuracion, excepcionesPorFecha, loading: loadingHorario } = useHorario()
+  const { horariosPorDia, configuracion, excepcionesPorFecha, servicioPorFecha, loading: loadingHorario } = useHorario()
 
   const [reserva, setReserva] = useState({
     nombre: '',
@@ -134,14 +135,16 @@ const Reservas = () => {
   const getAvailableHours = (dateString) => {
     if (!dateString || loadingHorario) return []
     const day = getDayOfWeek(dateString)
-    return obtenerHorariosValidos(day, dateString, horariosPorDia, excepcionesPorFecha, configuracion)
+    return obtenerHorariosValidos(day, dateString, horariosPorDia, excepcionesPorFecha, configuracion, servicioPorFecha)
   }
 
   const getMensajeFecha = (diaSemana, fecha) => {
     if (excepcionesPorFecha?.get(fecha) === 'cerrado') return MENSAJES.FECHA_CERRADA
-    if (estaDiaCerrado(diaSemana, fecha, horariosPorDia, excepcionesPorFecha)) return MENSAJES.DIA_CERRADO
+    if (estaDiaCerrado(diaSemana, fecha, horariosPorDia, excepcionesPorFecha, servicioPorFecha)) return MENSAJES.DIA_CERRADO
+    const servicio = servicioPorFecha?.get(fecha)
+    if (servicio && !servicio.mediodia) return MENSAJES.SOLO_NOCHE
     if (excepcionesPorFecha?.get(fecha) === 'cena_especial') return MENSAJES.CENA_ESPECIAL
-    if (esSoloMediodia(diaSemana, fecha, horariosPorDia, excepcionesPorFecha)) return MENSAJES.SOLO_MEDIODIA
+    if (esSoloMediodia(diaSemana, fecha, horariosPorDia, excepcionesPorFecha, servicioPorFecha)) return MENSAJES.SOLO_MEDIODIA
     return ''
   }
 
@@ -173,7 +176,7 @@ const Reservas = () => {
       }
 
       const day = getDayOfWeek(value)
-      if (estaDiaCerrado(day, value, horariosPorDia, excepcionesPorFecha)) {
+      if (estaDiaCerrado(day, value, horariosPorDia, excepcionesPorFecha, servicioPorFecha)) {
         setMensajeReserva(getMensajeFecha(day, value))
         setTimeout(() => setMensajeReserva(''), 4000)
         return
@@ -263,7 +266,7 @@ const Reservas = () => {
     }
     
     const day = getDayOfWeek(reserva.fecha)
-    if (estaDiaCerrado(day, reserva.fecha, horariosPorDia, excepcionesPorFecha)) {
+    if (estaDiaCerrado(day, reserva.fecha, horariosPorDia, excepcionesPorFecha, servicioPorFecha)) {
       setMensajeReserva(getMensajeFecha(day, reserva.fecha))
       return
     }
@@ -478,7 +481,7 @@ const Reservas = () => {
                 <option key={hora} value={hora}>{hora}</option>
               ))}
             </select>
-            {reserva.fecha && estaDiaCerrado(getDayOfWeek(reserva.fecha), reserva.fecha, horariosPorDia, excepcionesPorFecha) && (
+            {reserva.fecha && estaDiaCerrado(getDayOfWeek(reserva.fecha), reserva.fecha, horariosPorDia, excepcionesPorFecha, servicioPorFecha) && (
               <span className="error-msg">
                 {diasCerradosTexto
                   ? `${diasCerradosTexto}: cerrado`
